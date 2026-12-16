@@ -1,0 +1,37 @@
+# Equivalente a azure-pipelines.yml del curso (Sección 3, clases 10-11)
+# En las siguientes secciones iremos añadiendo jobs: SAST (SonarCloud), SCA (Snyk), DAST (OWASP ZAP)
+name: DevSecOps Pipeline
+
+on:
+  push:
+    branches: [main]          # = trigger: - main
+  pull_request:
+    branches: [main]
+  workflow_dispatch:          # permite lanzarlo a mano desde la pestaña Actions
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build & Unit Tests
+    runs-on: ubuntu-latest    # = pool: vmImage: ubuntu-latest
+    steps:
+      - name: Checkout del código
+        uses: actions/checkout@v5
+
+      - name: Configurar JDK 11
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '11'
+          cache: maven
+
+      - name: Maven package (compila + tests + informe JaCoCo)
+        run: mvn -B clean package   # = tarea Maven@3 con goals 'package'
+
+      - name: Publicar el .jar como artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: vulnado-jar
+          path: target/*.jar
