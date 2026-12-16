@@ -80,3 +80,24 @@ jobs:
             exit 1
           fi
           echo "Quality gate propio superado"
+
+  # Sección 5: análisis de dependencias (SCA) con Snyk
+  sca:
+    name: SCA - Snyk
+    needs: build              # corre en paralelo con sast
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout del code
+        uses: actions/checkout@v5
+
+      - name: Configurar JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Analisis Snyk
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: mvn -B snyk:test -fn   # -fn (fail never): no falla aunque haya vulnerabilidades
