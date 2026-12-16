@@ -101,3 +101,9 @@ jobs:
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
         run: mvn -B snyk:test -fn   # -fn (fail never): no falla aunque haya vulnerabilidades
+
+      # Extra (no está en el curso): publica las dependencias en app.snyk.io > Projects
+      - name: Publicar en Snyk
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: mvn -B snyk:monitor -fn
