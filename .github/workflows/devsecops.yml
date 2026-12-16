@@ -17,14 +17,14 @@ jobs:
     name: Build & Unit Tests
     runs-on: ubuntu-latest    # = pool: vmImage: ubuntu-latest
     steps:
-      - name: Checkout del código
+      - name: Checkout de code
         uses: actions/checkout@v5
 
-      - name: Configurar JDK 11
+      - name: Configurar JDK 17
         uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '11'
+          java-version: '17'
           cache: maven
 
       - name: Maven package (compila + tests + informe JaCoCo)
@@ -35,3 +35,30 @@ jobs:
         with:
           name: vulnado-jar
           path: target/*.jar
+
+  # Sección 4, clases 14-15: análisis estático (SAST) con SonarCloud
+  sast:
+    name: SAST - SonarCloud
+    needs: build              # solo se ejecuta si el job build termina bien
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout del code
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0      # historial completo: Sonar lo usa para detectar el código nuevo
+
+      - name: Configurar JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Analisis SonarCloud
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}   # = -Dsonar.token del curso, pero sin escribirlo en el YAML
+        run: |
+          mvn -B verify org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar \
+            -Dsonar.host.url=https://sonarcloud.io \
+            -Dsonar.organization=diez3d \
+            -Dsonar.projectKey=diez3d_just-another-vulnerable-java-application
