@@ -65,6 +65,16 @@
 		    <version>0.10.5</version>
 		    <scope>runtime</scope>
 		</dependency>
+
+<!--#Change 1 for SAST - Changes for Unit Test Coverage Percentage Update on SonarCloud Dashboard
+#By ASecurityGuru
+-->
+		<dependency>
+			<groupId>junit</groupId>
+			<artifactId>junit</artifactId>
+			<version>4.12</version>
+			<scope>test</scope>
+		</dependency>
 	</dependencies>
 	 <build>
         <plugins>
