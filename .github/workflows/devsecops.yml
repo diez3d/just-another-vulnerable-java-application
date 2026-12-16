@@ -37,6 +37,7 @@ jobs:
           path: target/*.jar
 
   # Sección 4, clases 14-15: análisis estático (SAST) con SonarCloud
+  # Clases 17-18: sonar.qualitygate.wait espera al quality gate y hace fallar el job si no se cumple
   sast:
     name: SAST - SonarCloud
     needs: build              # solo se ejecuta si el job build termina bien
@@ -61,4 +62,5 @@ jobs:
           mvn -B verify org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar \
             -Dsonar.host.url=https://sonarcloud.io \
             -Dsonar.organization=diez3d \
-            -Dsonar.projectKey=diez3d_just-another-vulnerable-java-application
+            -Dsonar.projectKey=diez3d_just-another-vulnerable-java-application \
+            -Dsonar.qualitygate.wait=true
