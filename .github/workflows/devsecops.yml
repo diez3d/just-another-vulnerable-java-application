@@ -107,3 +107,24 @@ jobs:
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
         run: mvn -B snyk:monitor -fn
+
+  # Sección 6, clases 24-25: análisis dinámico (DAST) con OWASP ZAP
+  # El curso escanea example.com; aquí usamos Firing Range, una web de Google hecha para probar escáneres
+  dast:
+    name: DAST - OWASP ZAP
+    needs: build              # corre en paralelo con sast y sca
+    runs-on: ubuntu-latest
+    steps:
+      - name: Escaneo OWASP ZAP
+        run: |
+          wget -q https://github.com/zaproxy/zaproxy/releases/download/v2.16.0/ZAP_2.16.0_Linux.tar.gz
+          tar -xf ZAP_2.16.0_Linux.tar.gz
+          cd ZAP_2.16.0
+          ./zap.sh -cmd -quickurl https://public-firing-range.appspot.com -quickprogress -quickout "$GITHUB_WORKSPACE/zap_report.html"
+
+      - name: Publicar el informe de ZAP como artefacto
+        uses: actions/upload-artifact@v4   # = PublishBuildArtifacts@1
+        with:
+          name: zap-report
+          path: zap_report.html
+          if-no-files-found: error   # si ZAP no genera el informe, el job falla
