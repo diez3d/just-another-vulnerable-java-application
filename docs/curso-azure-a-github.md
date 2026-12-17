@@ -16,6 +16,6 @@
 - [x] Sección 4 – SAST (SonarCloud)
 - [x] Sección 5 – SCA (Snyk)
 - [x] Sección 6 – DAST (OWASP ZAP)
-- [ ] Sección 7 – Caso E2E
+- [x] Sección 7 – Caso E2E
 - [ ] Sección 8 – Pipeline modular
 - [ ] Sección 9 – Jira

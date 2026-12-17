@@ -66,11 +66,11 @@ jobs:
             -Dsonar.qualitygate.wait=true
 
       # Clases 17-18: nuestro propio gate (en SonarCloud los gates personalizados son de pago)
-      # Para que el pipeline no falle, baja COBERTURA_MINIMA a 0
+      # Con 0 solo informa (clase 28, pipeline en verde); con 90 el pipeline falla, como en la clase 18
       - name: Quality gate propio (cobertura total)
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          COBERTURA_MINIMA: '90'
+          COBERTURA_MINIMA: '0'
         run: |
           respuesta=$(curl -sf -u "$SONAR_TOKEN:" "https://sonarcloud.io/api/measures/component?component=diez3d_just-another-vulnerable-java-application&metricKeys=coverage")
           cobertura=$(echo "$respuesta" | jq -r '.component.measures[0].value')
