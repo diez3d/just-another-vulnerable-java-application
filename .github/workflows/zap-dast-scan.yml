@@ -1,0 +1,30 @@
+# Sección 8, clases 30-31: plantilla hija de DAST (= zap-dast-scan.yml del curso)
+# No se ejecuta sola: la llama devsecops.yml con "uses:"
+name: DAST - OWASP ZAP
+
+on:
+  workflow_call:              # = archivo "template" de Azure DevOps
+
+permissions:
+  contents: read
+
+jobs:
+  # Sección 6, clases 24-25: análisis dinámico (DAST) con OWASP ZAP
+  # El curso escanea example.com; aquí usamos Firing Range, una web de Google hecha para probar escáneres
+  zap-dast-scan:
+    name: ZAP DAST Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Escaneo OWASP ZAP
+        run: |
+          curl --proto "=https" -fsSLO https://github.com/zaproxy/zaproxy/releases/download/v2.16.0/ZAP_2.16.0_Linux.tar.gz
+          tar -xf ZAP_2.16.0_Linux.tar.gz
+          cd ZAP_2.16.0
+          ./zap.sh -cmd -quickurl https://public-firing-range.appspot.com -quickprogress -quickout "$GITHUB_WORKSPACE/zap_report.html"
+
+      - name: Publicar el informe de ZAP como artefacto
+        uses: actions/upload-artifact@v4   # = PublishBuildArtifacts@1
+        with:
+          name: zap-report
+          path: zap_report.html
+          if-no-files-found: error   # si ZAP no genera el informe, el job falla

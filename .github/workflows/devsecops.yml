@@ -36,95 +36,24 @@ jobs:
           name: vulnado-jar
           path: target/*.jar
 
-  # Sección 4, clases 14-15: análisis estático (SAST) con SonarCloud
-  # Clases 17-18: sonar.qualitygate.wait espera al quality gate y hace fallar el job si no se cumple
+  # Sección 4 (SAST). Desde la sección 8, los pasos están en sonar-sast-scan.yml
   sast:
-    name: SAST - SonarCloud
+    name: SAST
     needs: build              # solo se ejecuta si el job build termina bien
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout del code
-        uses: actions/checkout@v5
-        with:
-          fetch-depth: 0      # historial completo: Sonar lo usa para detectar el código nuevo
+    uses: ./.github/workflows/sonar-sast-scan.yml   # = template: sonar-sast-scan.yml
+    secrets:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}       # = parameters: sonar_token
 
-      - name: Configurar JDK 17
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '17'
-          cache: maven
-
-      - name: Analisis SonarCloud
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}   # = -Dsonar.token del curso, pero sin escribirlo en el YAML
-        run: |
-          mvn -B verify org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar \
-            -Dsonar.host.url=https://sonarcloud.io \
-            -Dsonar.organization=diez3d \
-            -Dsonar.projectKey=diez3d_just-another-vulnerable-java-application \
-            -Dsonar.qualitygate.wait=true
-
-      # Clases 17-18: nuestro propio gate (en SonarCloud los gates personalizados son de pago)
-      # Con 0 solo informa (clase 28, pipeline en verde); con 90 el pipeline falla, como en la clase 18
-      - name: Quality gate propio (cobertura total)
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          COBERTURA_MINIMA: '0'
-        run: |
-          respuesta=$(curl -sf -u "$SONAR_TOKEN:" "https://sonarcloud.io/api/measures/component?component=diez3d_just-another-vulnerable-java-application&metricKeys=coverage")
-          cobertura=$(echo "$respuesta" | jq -r '.component.measures[0].value')
-          echo "Cobertura total: $cobertura % (mínimo exigido: $COBERTURA_MINIMA %)"
-          if jq -en "$cobertura < $COBERTURA_MINIMA" > /dev/null; then
-            echo "::error::Quality gate propio NO superado"
-            exit 1
-          fi
-          echo "Quality gate propio superado"
-
-  # Sección 5: análisis de dependencias (SCA) con Snyk
+  # Sección 5 (SCA). Desde la sección 8, los pasos están en snyk-sca-scan.yml
   sca:
-    name: SCA - Snyk
+    name: SCA
     needs: build              # corre en paralelo con sast
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout del code
-        uses: actions/checkout@v5
+    uses: ./.github/workflows/snyk-sca-scan.yml     # = template: snyk-sca-scan.yml
+    secrets:
+      SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}         # = parameters: snyk_token
 
-      - name: Configurar JDK 17
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '17'
-          cache: maven
-
-      - name: Analisis Snyk
-        env:
-          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
-        run: mvn -B snyk:test -fn   # -fn (fail never): no falla aunque haya vulnerabilidades
-
-      # Extra (no está en el curso): publica las dependencias en app.snyk.io > Projects
-      - name: Publicar en Snyk
-        env:
-          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
-        run: mvn -B snyk:monitor -fn
-
-  # Sección 6, clases 24-25: análisis dinámico (DAST) con OWASP ZAP
-  # El curso escanea example.com; aquí usamos Firing Range, una web de Google hecha para probar escáneres
+  # Sección 6 (DAST). Desde la sección 8, los pasos están en zap-dast-scan.yml
   dast:
-    name: DAST - OWASP ZAP
+    name: DAST
     needs: build              # corre en paralelo con sast y sca
-    runs-on: ubuntu-latest
-    steps:
-      - name: Escaneo OWASP ZAP
-        run: |
-          curl --proto "=https" -fsSLO https://github.com/zaproxy/zaproxy/releases/download/v2.16.0/ZAP_2.16.0_Linux.tar.gz
-          tar -xf ZAP_2.16.0_Linux.tar.gz
-          cd ZAP_2.16.0
-          ./zap.sh -cmd -quickurl https://public-firing-range.appspot.com -quickprogress -quickout "$GITHUB_WORKSPACE/zap_report.html"
-
-      - name: Publicar el informe de ZAP como artefacto
-        uses: actions/upload-artifact@v4   # = PublishBuildArtifacts@1
-        with:
-          name: zap-report
-          path: zap_report.html
-          if-no-files-found: error   # si ZAP no genera el informe, el job falla
+    uses: ./.github/workflows/zap-dast-scan.yml     # = template: zap-dast-scan.yml (no necesita secrets)

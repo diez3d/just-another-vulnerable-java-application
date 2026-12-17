@@ -1,0 +1,57 @@
+# Sección 8, clases 30-31: plantilla hija de SAST (= sonar-sast-scan.yml del curso)
+# No se ejecuta sola: la llama devsecops.yml con "uses:"
+name: SAST - SonarCloud
+
+on:
+  workflow_call:              # = archivo "template" de Azure DevOps
+    secrets:                  # = parameters: sonar_token
+      SONAR_TOKEN:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Sección 4, clases 14-15: análisis estático (SAST) con SonarCloud
+  # Clases 17-18: sonar.qualitygate.wait espera al quality gate y hace fallar el job si no se cumple
+  sonar-sast-scan:
+    name: Sonar SAST Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout del code
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0      # historial completo: Sonar lo usa para detectar el código nuevo
+
+      - name: Configurar JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Analisis SonarCloud
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}   # = -Dsonar.token del curso, pero sin escribirlo en el YAML
+        run: |
+          mvn -B verify org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar \
+            -Dsonar.host.url=https://sonarcloud.io \
+            -Dsonar.organization=diez3d \
+            -Dsonar.projectKey=diez3d_just-another-vulnerable-java-application \
+            -Dsonar.qualitygate.wait=true
+
+      # Clases 17-18: nuestro propio gate (en SonarCloud los gates personalizados son de pago)
+      # Con 0 solo informa (clase 28, pipeline en verde); con 90 el pipeline falla, como en la clase 18
+      - name: Quality gate propio (cobertura total)
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          COBERTURA_MINIMA: '0'
+        run: |
+          respuesta=$(curl -sf -u "$SONAR_TOKEN:" "https://sonarcloud.io/api/measures/component?component=diez3d_just-another-vulnerable-java-application&metricKeys=coverage")
+          cobertura=$(echo "$respuesta" | jq -r '.component.measures[0].value')
+          echo "Cobertura total: $cobertura % (mínimo exigido: $COBERTURA_MINIMA %)"
+          if jq -en "$cobertura < $COBERTURA_MINIMA" > /dev/null; then
+            echo "::error::Quality gate propio NO superado"
+            exit 1
+          fi
+          echo "Quality gate propio superado"

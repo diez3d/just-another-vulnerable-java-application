@@ -1,0 +1,39 @@
+# Sección 8, clases 30-31: plantilla hija de SCA (= snyk-sca-scan.yml del curso)
+# No se ejecuta sola: la llama devsecops.yml con "uses:"
+name: SCA - Snyk
+
+on:
+  workflow_call:              # = archivo "template" de Azure DevOps
+    secrets:                  # = parameters: snyk_token
+      SNYK_TOKEN:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Sección 5: análisis de dependencias (SCA) con Snyk
+  snyk-sca-scan:
+    name: Snyk SCA Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout del code
+        uses: actions/checkout@v5
+
+      - name: Configurar JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Analisis Snyk
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: mvn -B snyk:test -fn   # -fn (fail never): no falla aunque haya vulnerabilidades
+
+      # Extra (no está en el curso): publica las dependencias en app.snyk.io > Projects
+      - name: Publicar en Snyk
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: mvn -B snyk:monitor -fn
