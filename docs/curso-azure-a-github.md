@@ -17,5 +17,5 @@
 - [x] Sección 5 – SCA (Snyk)
 - [x] Sección 6 – DAST (OWASP ZAP)
 - [x] Sección 7 – Caso E2E
-- [ ] Sección 8 – Pipeline modular
+- [x] Sección 8 – Pipeline modular
 - [ ] Sección 9 – Jira
